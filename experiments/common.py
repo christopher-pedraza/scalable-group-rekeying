@@ -18,6 +18,7 @@ from scalable_group_rekeying.verifier import Verifier
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 SEED = 1
+SCHEMES = ("tgdh",)  # TODO: add "star" and "lkh" once they are implemented
 
 # TODO: REPLACE ONCE workload.py IS READY!!!
 # A hand-written run on 8 members, to use until workload.py can generate events. It has
