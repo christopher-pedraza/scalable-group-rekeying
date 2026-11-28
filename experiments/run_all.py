@@ -1,7 +1,6 @@
 """Runs every experiment in order. An error in one stops the run."""
 
 from experiments import (
-    common,
     exp1_scaling,
     exp2_degree,
     exp3_batch,
@@ -12,7 +11,6 @@ from experiments import (
 )
 
 EXPERIMENTS = (
-    common,
     exp1_scaling,
     exp2_degree,
     exp3_batch,
