@@ -1,3 +1,4 @@
+import hashlib
 import random
 import secrets
 
@@ -106,6 +107,12 @@ def wrap_len(n_payloads: int) -> int:
     """Returns the length of a wrap blob with n_payloads, given KEY_LEN, NONCE_LEN and
     TAG_LEN"""
     return NONCE_LEN + n_payloads * KEY_LEN + TAG_LEN  # nounce || ciphertext || tag
+
+
+def fingerprint(key: bytes) -> str:
+    """First 8 hex chars of SHA-256(key). Lets the UI tell keys apart without showing
+    them; used by every scheme's snapshot()."""
+    return hashlib.sha256(key).hexdigest()[:8]
 
 
 # Data messages
