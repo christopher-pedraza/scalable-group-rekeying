@@ -13,7 +13,6 @@ from scalable_group_rekeying.scheme import make_scheme
 from scalable_group_rekeying.types import Fault, SchemeConfig
 
 # For each scheme and fault, whether some leaked key should expose another epoch
-# TODO: add the "lkh" entries once it is implemented
 EXPECTED: dict[tuple[str, Fault], bool] = {
     ("tgdh", Fault.NONE): False,
     ("tgdh", Fault.STALE_KEY_REUSE): False,
@@ -21,11 +20,11 @@ EXPECTED: dict[tuple[str, Fault], bool] = {
     ("star", Fault.NONE): True,
     ("star", Fault.STALE_KEY_REUSE): True,
     ("star", Fault.WRAP_UNDER_DEPARTED): True,
-    # LKH: predictions. They assume a join sends new keys encrypted under old ones TODO
-    # ("lkh", Fault.NONE): True,
-    # ("lkh", Fault.STALE_KEY_REUSE): True,
-    # ("lkh", Fault.WRAP_UNDER_DEPARTED): True,
-    # ("lkh", Fault.SKIP_ANCESTOR): True,
+    # LKH: a join sends new keys encrypted under old ones, as in Star
+    ("lkh", Fault.NONE): True,
+    ("lkh", Fault.STALE_KEY_REUSE): True,
+    ("lkh", Fault.WRAP_UNDER_DEPARTED): True,
+    ("lkh", Fault.SKIP_ANCESTOR): True,
 }
 
 
