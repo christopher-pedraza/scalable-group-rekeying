@@ -2,21 +2,87 @@
 """Experiment 4: does the verifier accept a correct run and catch each injected fault?
 
 Each scheme runs the shared scenario, which includes rejoins, once without a fault and
-once for every fault it supports. All checks run after every event."""
+once for every fault it supports. All checks run after every event.
+
+A run is as expected if exactly the expected checks report violations and they include
+the evidence for that scheme and fault:
+- TGDH, missing sponsor refresh: epoch 2 repeats the group key of epoch 0
+- TGDH, stale key reuse: violations at the rejoin epochs and no others
+- Star, stale key reuse: every later epoch repeats the group key of epoch 0
+- Star, wrap under departed: violations at every epoch from the first leave on"""
 
 from collections import Counter
+from collections.abc import Callable
 
 from experiments import common
 from scalable_group_rekeying.scheme import make_scheme
-from scalable_group_rekeying.types import Fault, SchemeConfig
+from scalable_group_rekeying.types import Epoch, EventKind, Fault, SchemeConfig
 from scalable_group_rekeying.verifier import Check, Violation
 
-# For each fault, the checks that should report violations. All others should be clean
-# TODO: add WRAP_UNDER_DEPARTED and SKIP_ANCESTOR once LKH implements them
-EXPECTED: dict[Fault, set[Check]] = {
-    Fault.NONE: set(),
-    Fault.STALE_KEY_REUSE: {Check.KEY_REUSE},
-    Fault.NO_SPONSOR_REFRESH: {Check.KEY_REUSE},
+# For each scheme and fault, the checks that should report violations. All others should
+# be clean
+# TODO: add the "lkh" entries once it is implemented
+EXPECTED: dict[tuple[str, Fault], set[Check]] = {
+    ("tgdh", Fault.NONE): set(),
+    ("tgdh", Fault.STALE_KEY_REUSE): {Check.KEY_REUSE},
+    ("tgdh", Fault.NO_SPONSOR_REFRESH): {Check.KEY_REUSE},
+    ("star", Fault.NONE): set(),
+    ("star", Fault.STALE_KEY_REUSE): {Check.KEY_REUSE, Check.SECRECY},
+    ("star", Fault.WRAP_UNDER_DEPARTED): {Check.SECRECY},
+    # TODO: CHECK IF THE PREDICTIONS STILL HOLD
+    # ("lkh", Fault.NONE): set(),
+    # ("lkh", Fault.STALE_KEY_REUSE): {Check.KEY_REUSE, Check.SECRECY},
+    # ("lkh", Fault.WRAP_UNDER_DEPARTED): {Check.SECRECY},
+    # ("lkh", Fault.SKIP_ANCESTOR): {Check.SECRECY},
+}
+
+
+def _epochs_of(kind: EventKind) -> set[Epoch]:
+    """The epochs created by the scenario's events of one kind. The scenario runs one
+    event per batch, so its first event creates epoch 1."""
+    return {
+        Epoch(epoch)
+        for epoch, event in enumerate(common.SCENARIO, start=1)
+        if event.kind is kind
+    }
+
+
+def _same_as_first(epoch: int) -> Violation:
+    """The finding that an epoch has the same group key as epoch 0."""
+    detail = "same group key as epoch 0"
+    return Violation(Check.KEY_REUSE, Epoch(epoch), None, detail)
+
+
+LAST_EPOCH = len(common.SCENARIO)
+REJOIN_EPOCHS = _epochs_of(EventKind.REJOIN)
+# A Star leaver holds the old group key, so it can follow every key from then on
+SINCE_FIRST_LEAVE = set(range(min(_epochs_of(EventKind.LEAVE)), LAST_EPOCH + 1))
+# u9 joins and then leaves. Without a refresh, TGDH is back to its first key
+# hardcoded based on the fixed scenario. Gives what the verifier would create when it
+# finds that epoch 2 has the same group key as epoch 0
+SPONSOR_REUSE = _same_as_first(2)
+# A stale Star never changes the bytes of its first group key
+STALE_STAR_REUSE = {_same_as_first(epoch) for epoch in range(1, LAST_EPOCH + 1)}
+
+# For each scheme and fault, what its violations must also show, so that the right check
+# failing for the wrong reason doesn't pass
+EVIDENCE: dict[tuple[str, Fault], Callable[[list[Violation]], bool]] = {
+    ("tgdh", Fault.NONE): lambda found: True,
+    ("tgdh", Fault.STALE_KEY_REUSE): lambda found: (
+        {v.epoch for v in found} == REJOIN_EPOCHS
+    ),
+    ("tgdh", Fault.NO_SPONSOR_REFRESH): lambda found: SPONSOR_REUSE in found,
+    ("star", Fault.NONE): lambda found: True,
+    ("star", Fault.STALE_KEY_REUSE): lambda found: set(found) >= STALE_STAR_REUSE,
+    ("star", Fault.WRAP_UNDER_DEPARTED): lambda found: (
+        {v.epoch for v in found} == SINCE_FIRST_LEAVE
+    ),
+    # LKH: predictions, same as in EXPECTED
+    # ("lkh", Fault.NONE): lambda found: True,
+    # ("lkh", Fault.WRAP_UNDER_DEPARTED): lambda found: (
+    #     min(v.epoch for v in found) == min(_epochs_of(EventKind.LEAVE))
+    # ),
+    # TODO: evidence for STALE_KEY_REUSE and SKIP_ANCESTOR, which depends on the design
 }
 
 
@@ -40,7 +106,8 @@ def main() -> None:
         for fault in (f for f in Fault if f in supported):
             violations = _violations(scheme, fault)
             counts = Counter(v.check for v in violations)
-            as_expected = set(counts) == EXPECTED[fault]
+            key = (scheme, fault)
+            as_expected = set(counts) == EXPECTED[key] and EVIDENCE[key](violations)
             rows.append(
                 {
                     "scheme": scheme,

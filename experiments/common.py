@@ -18,11 +18,16 @@ from scalable_group_rekeying.verifier import Verifier
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 SEED = 1
-SCHEMES = ("tgdh",)  # TODO: add "star" and "lkh" once they are implemented
+SCHEMES = (
+    "tgdh",
+    "star",
+)  # TODO: add "lkh" once they are implemented
 
-# TODO: REPLACE ONCE workload.py IS READY!!!
-# A hand-written run on 8 members, to use until workload.py can generate events. It has
-# a join followed by that member leaving, and members who leave and rejoin.
+# A hand-written run on 8 members. It stays fixed instead of coming from workload.py,
+# because random events may lack the cases that make a faulty scheme reuse a key, and
+# then the experiments won't work:
+#   - epochs 1-2 (u9 joins, then leaves) trigger the missing sponsor refresh
+#   - epochs 5 and 7 (rejoins) trigger stale key reuse
 MEMBERS = tuple(MemberId(m) for m in range(1, 9))
 _CHANGES = (
     (EventKind.JOIN, 9),
