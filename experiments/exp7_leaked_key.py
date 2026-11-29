@@ -3,21 +3,29 @@
 
 Each scheme runs the shared scenario, once without a fault and once for every fault it
 supports. The key of each epoch is then leaked on its own, along with the whole
-transcript. Without sponsor refresh an old key comes back, which shows that the game
-can be won."""
+transcript. In TGDH, an old key comes back without sponsor refresh, which shows that the
+game can be won. Star can lose it even without a fault, because a join sends the new
+group key encrypted under the old one."""
 
 from experiments import common
 from scalable_group_rekeying.games import GameResult, leaked_key
 from scalable_group_rekeying.scheme import make_scheme
 from scalable_group_rekeying.types import Fault, SchemeConfig
 
-# For each fault, whether some leaked key should expose another epoch
-# TODO: revisit once star and lkh are added. They have other faults, and even a correct
-# run of theirs may expose later epochs
-EXPECTED: dict[Fault, bool] = {
-    Fault.NONE: False,
-    Fault.STALE_KEY_REUSE: False,
-    Fault.NO_SPONSOR_REFRESH: True,
+# For each scheme and fault, whether some leaked key should expose another epoch
+# TODO: add the "lkh" entries once it is implemented
+EXPECTED: dict[tuple[str, Fault], bool] = {
+    ("tgdh", Fault.NONE): False,
+    ("tgdh", Fault.STALE_KEY_REUSE): False,
+    ("tgdh", Fault.NO_SPONSOR_REFRESH): True,
+    ("star", Fault.NONE): True,
+    ("star", Fault.STALE_KEY_REUSE): True,
+    ("star", Fault.WRAP_UNDER_DEPARTED): True,
+    # LKH: predictions. They assume a join sends new keys encrypted under old ones TODO
+    # ("lkh", Fault.NONE): True,
+    # ("lkh", Fault.STALE_KEY_REUSE): True,
+    # ("lkh", Fault.WRAP_UNDER_DEPARTED): True,
+    # ("lkh", Fault.SKIP_ANCESTOR): True,
 }
 
 
@@ -58,9 +66,8 @@ def main() -> None:
             found = f"{len(exposed)} of {len(games)} leaked keys read another epoch"
             if exposed:
                 found += ": " + ", ".join(exposed)
-            verdict = (
-                "as expected" if bool(exposed) == EXPECTED[fault] else "UNEXPECTED"
-            )
+            as_expected = bool(exposed) == EXPECTED[scheme, fault]
+            verdict = "as expected" if as_expected else "UNEXPECTED"
             print(f"{scheme}, {fault}: {found} ({verdict})")
 
     print(f"saved to {common.save_results('exp7_leaked_key', rows)}")
