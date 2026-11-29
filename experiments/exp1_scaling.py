@@ -36,11 +36,14 @@ EVENTS_PER_SIZE = 60  # about 30 joins and 30 leaves per size
 
 
 def _costs(
-    scheme: str, members: Sequence[MemberId], events: Sequence[Event]
+    scheme: str,
+    members: Sequence[MemberId],
+    events: Sequence[Event],
+    config: SchemeConfig | None = None,
 ) -> list[EventCost]:
     """Sets up the group, then applies the events one per batch. Returns the cost row
-    of each event, in order."""
-    instance = make_scheme(scheme, SchemeConfig(seed=common.SEED))
+    of each event, in order. Without a config, uses the shared seed and defaults."""
+    instance = make_scheme(scheme, config or SchemeConfig(seed=common.SEED))
     instance.init(members)
     return [instance.apply(Batch.single(event)).cost for event in events]
 
@@ -55,6 +58,8 @@ def _average(costs: Sequence[EventCost]) -> dict[str, float]:
         "events": len(costs),
         "members": avg([c.members_before for c in costs]),
         "wraps": avg([c.wraps for c in costs]),
+        "key_encryptions": avg([c.key_encryptions for c in costs]),
+        "unwraps": avg([c.unwraps for c in costs]),
         "messages": avg([c.messages_multicast + c.messages_unicast for c in costs]),
         "bytes": avg([c.bytes_on_wire for c in costs]),
         "modexp_total": avg([c.modexp_total for c in costs]),
@@ -64,10 +69,10 @@ def _average(costs: Sequence[EventCost]) -> dict[str, float]:
 
 
 def _describe(row: dict[str, object]) -> str:
-    """The main measurement of a row in a few words: wraps for schemes that encrypt
-    keys, exponentiations for TGDH."""
+    """The main measurements of a row in a few words: wraps by the controller and
+    unwraps by the members for schemes that encrypt keys, exponentiations for TGDH."""
     if row["wraps"]:
-        return f"{row['wraps']} wraps"
+        return f"{row['wraps']} wraps, {row['unwraps']} unwraps"
     return f"{row['modexp_total']} modexp (serial {row['modexp_serial']})"
 
 
