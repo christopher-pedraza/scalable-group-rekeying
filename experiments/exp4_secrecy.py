@@ -9,7 +9,11 @@ the evidence for that scheme and fault:
 - TGDH, missing sponsor refresh: epoch 2 repeats the group key of epoch 0
 - TGDH, stale key reuse: violations at the rejoin epochs and no others
 - Star, stale key reuse: every later epoch repeats the group key of epoch 0
-- Star, wrap under departed: violations at every epoch from the first leave on"""
+- Star, wrap under departed: violations at every epoch from the first leave on
+- LKH, stale key reuse: the root's bytes never change, so every later epoch repeats
+  the group key of epoch 0, as in Star
+- LKH, wrap under departed and skipped ancestor: the first leaver (u9) can still read
+  the epoch it left, and the violations start there"""
 
 from collections import Counter
 from collections.abc import Callable
@@ -21,7 +25,6 @@ from scalable_group_rekeying.verifier import Check, Violation
 
 # For each scheme and fault, the checks that should report violations. All others should
 # be clean
-# TODO: add the "lkh" entries once it is implemented
 EXPECTED: dict[tuple[str, Fault], set[Check]] = {
     ("tgdh", Fault.NONE): set(),
     ("tgdh", Fault.STALE_KEY_REUSE): {Check.KEY_REUSE},
@@ -29,11 +32,10 @@ EXPECTED: dict[tuple[str, Fault], set[Check]] = {
     ("star", Fault.NONE): set(),
     ("star", Fault.STALE_KEY_REUSE): {Check.KEY_REUSE, Check.SECRECY},
     ("star", Fault.WRAP_UNDER_DEPARTED): {Check.SECRECY},
-    # TODO: CHECK IF THE PREDICTIONS STILL HOLD
-    # ("lkh", Fault.NONE): set(),
-    # ("lkh", Fault.STALE_KEY_REUSE): {Check.KEY_REUSE, Check.SECRECY},
-    # ("lkh", Fault.WRAP_UNDER_DEPARTED): {Check.SECRECY},
-    # ("lkh", Fault.SKIP_ANCESTOR): {Check.SECRECY},
+    ("lkh", Fault.NONE): set(),
+    ("lkh", Fault.STALE_KEY_REUSE): {Check.KEY_REUSE, Check.SECRECY},
+    ("lkh", Fault.WRAP_UNDER_DEPARTED): {Check.SECRECY},
+    ("lkh", Fault.SKIP_ANCESTOR): {Check.SECRECY},
 }
 
 
@@ -61,8 +63,16 @@ SINCE_FIRST_LEAVE = set(range(min(_epochs_of(EventKind.LEAVE)), LAST_EPOCH + 1))
 # hardcoded based on the fixed scenario. Gives what the verifier would create when it
 # finds that epoch 2 has the same group key as epoch 0
 SPONSOR_REUSE = _same_as_first(2)
-# A stale Star never changes the bytes of its first group key
+# A stale Star never changes the bytes of its first group key, and neither does LKH
 STALE_STAR_REUSE = {_same_as_first(epoch) for epoch in range(1, LAST_EPOCH + 1)}
+# In LKH with a skipped ancestor or a wrap under the departed, the first leaver (u9, at
+# epoch 2) still gets the new group key of the very epoch it left
+FIRST_LEAVER_READS = Violation(
+    Check.SECRECY,
+    Epoch(min(_epochs_of(EventKind.LEAVE))),
+    common.SCENARIO[min(_epochs_of(EventKind.LEAVE)) - 1].member,
+    "can read as a non-member",
+)
 
 # For each scheme and fault, what its violations must also show, so that the right check
 # failing for the wrong reason doesn't pass
@@ -77,12 +87,16 @@ EVIDENCE: dict[tuple[str, Fault], Callable[[list[Violation]], bool]] = {
     ("star", Fault.WRAP_UNDER_DEPARTED): lambda found: (
         {v.epoch for v in found} == SINCE_FIRST_LEAVE
     ),
-    # LKH: predictions, same as in EXPECTED
-    # ("lkh", Fault.NONE): lambda found: True,
-    # ("lkh", Fault.WRAP_UNDER_DEPARTED): lambda found: (
-    #     min(v.epoch for v in found) == min(_epochs_of(EventKind.LEAVE))
-    # ),
-    # TODO: evidence for STALE_KEY_REUSE and SKIP_ANCESTOR, which depends on the design
+    ("lkh", Fault.NONE): lambda found: True,
+    ("lkh", Fault.STALE_KEY_REUSE): lambda found: set(found) >= STALE_STAR_REUSE,
+    ("lkh", Fault.WRAP_UNDER_DEPARTED): lambda found: (
+        FIRST_LEAVER_READS in found
+        and min(v.epoch for v in found) == min(_epochs_of(EventKind.LEAVE))
+    ),
+    ("lkh", Fault.SKIP_ANCESTOR): lambda found: (
+        FIRST_LEAVER_READS in found
+        and min(v.epoch for v in found) == min(_epochs_of(EventKind.LEAVE))
+    ),
 }
 
 
