@@ -1,0 +1,10 @@
+{
+  "note": "Edit this file: fill in each cell. Empty cells are shown as 'not written yet'. The page reads it again on every comparison.",
+  "columns": ["star", "lkh", "tgdh"],
+  "rows": [
+    {"label": "Trusted party", "star": "", "lkh": "", "tgdh": ""},
+    {"label": "Contributory key", "star": "", "lkh": "", "tgdh": ""},
+    {"label": "Rounds per event", "star": "", "lkh": "", "tgdh": ""},
+    {"label": "If one group key leaks", "star": "", "lkh": "", "tgdh": ""}
+  ]
+}

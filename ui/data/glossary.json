@@ -1,0 +1,28 @@
+{
+  "terms": {
+    "epoch": "One version of the group key. Epoch 0 is the initial group; every applied batch of events starts a new epoch.",
+    "rekey": "Replacing the keys after a membership change.",
+    "group key": "The key all current members share, used to encrypt application messages.",
+    "root secret": "TGDH: the secret of the root node. The group key is derived from it, so the two differ.",
+    "wrap": "One or more keys encrypted under another key, written {payload}_wrapper.",
+    "blinded key": "TGDH: the public value alpha^K mod p of a node with secret K. Anyone may see it.",
+    "co-path": "TGDH: the siblings of the nodes on a member's path to the root. Their blinded keys are what the member needs to compute the group secret.",
+    "sponsor": "TGDH: the member that refreshes its share after an event and publishes the new blinded keys.",
+    "multicast": "One message sent to the whole group.",
+    "unicast": "A message addressed to one member.",
+    "eavesdropper": "Someone who sees every message on the network and was never given a key.",
+    "closure": "Everything computable from some known keys and all public messages, using only decryption and Diffie-Hellman.",
+    "probe": "The message the simulator seals under each epoch's group key. Reading an epoch means opening its probe.",
+    "forward secrecy": "A member who left cannot read what is sent afterwards.",
+    "backward secrecy": "A new member cannot read what was sent before it joined.",
+    "fingerprint": "The first 8 hex characters of SHA-256 of a key: enough to tell keys apart without showing them."
+  },
+  "assumptions": [
+    "The adversary is passive: it reads all traffic but sends nothing. Forged messages are tested only by the forged rekey game.",
+    "Former members keep every key they ever held, and may use them on the whole transcript, past and future.",
+    "AES-GCM, HKDF and Diffie-Hellman are treated as unbroken: the adversary only decrypts with keys it can derive and does Diffie-Hellman steps with secrets it knows. It never computes discrete logarithms, so a PASS with the toy group says nothing about that group's strength.",
+    "Who was a member in each epoch is replayed from the events, not read from the scheme.",
+    "Secrecy and reachability are checked for everyone who has ever been a member. A person who never joined is not checked here: use the eavesdropper perspective.",
+    "Membership and agreement are checked after every event against the scheme's current state."
+  ]
+}

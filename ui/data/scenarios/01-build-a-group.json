@@ -1,0 +1,20 @@
+{
+  "title": "1. Build a group",
+  "setup": {"scheme": "tgdh", "seed": 7, "n": 4, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "A group of four members at epoch 0. Each leaf is a member, each node shows the fingerprint of its key.",
+     "view": {"tab": "tree"}},
+    {"caption": "Step through the initial messages: who publishes which blinded keys?",
+     "view": {"tab": "inspector", "epoch": 0}},
+    {"caption": "u5 joins. Highlighted: the changed nodes, and the sponsor.",
+     "actions": [{"events": [{"kind": "join", "member": 5}]}],
+     "view": {"tab": "tree"}},
+    {"caption": "The join took these messages. Step through them and watch the arrows.",
+     "view": {"tab": "inspector"}},
+    {"caption": "u6 joins. u2's path and co-path show what u2 needs to compute the root.",
+     "actions": [{"events": [{"kind": "join", "member": 6}]}],
+     "view": {"tab": "tree", "member": 2}},
+    {"caption": "u2's view: its secrets, and the epochs it can read.",
+     "view": {"tab": "perspectives", "viewer": "2"}}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "title": "3. A member joins and tries to read old messages",
+  "setup": {"scheme": "tgdh", "seed": 11, "n": 6, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "Six members. u2 sends a message before anyone else joins.",
+     "actions": [{"send": {"sender": 2, "text": "sent before the newcomer"}}],
+     "view": {"tab": "send"}},
+    {"caption": "u7 joins. Follow the join messages.",
+     "actions": [{"events": [{"kind": "join", "member": 7}]}],
+     "view": {"tab": "inspector"}},
+    {"caption": "Can u7 read the old message? Look for any 'gained access' flag.",
+     "view": {"tab": "send"}},
+    {"caption": "Members by epochs: where is u7 a member, and what can it read?",
+     "view": {"tab": "access"}}
+  ]
+}

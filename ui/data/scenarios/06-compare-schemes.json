@@ -1,0 +1,15 @@
+{
+  "title": "6. Star, LKH and TGDH side by side",
+  "setup": {"scheme": "tgdh", "seed": 9, "n": 8, "degree": 4, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "Eight members. The comparison replays this group's events on every scheme.",
+     "view": {"tab": "compare"}},
+    {"caption": "One join.", "actions": [{"events": [{"kind": "join", "member": 9}]}],
+     "view": {"tab": "compare"}},
+    {"caption": "One leave.", "actions": [{"events": [{"kind": "leave", "member": 3}]}],
+     "view": {"tab": "compare"}},
+    {"caption": "Three members leave as one request. Schemes that cannot batch apply them one at a time, and are labelled so.",
+     "actions": [{"events": [{"kind": "leave", "member": 1}, {"kind": "leave", "member": 5}, {"kind": "leave", "member": 7}], "grouped": true}],
+     "view": {"tab": "compare"}}
+  ]
+}
