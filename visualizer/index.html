@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Group rekeying animations</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <aside id="sidebar">
+      <h1>Scenes</h1>
+      <nav id="scenes"></nav>
+    </aside>
+    <main>
+      <div id="viewport">
+        <svg id="stage" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Animation stage"></svg>
+      </div>
+      <div id="controls">
+        <div id="bar"><div id="progress"></div></div>
+        <div class="row">
+          <button id="previous" title="Previous scene (Up)">⏮ Scene</button>
+          <button id="back" title="Previous step (Left)">◀ Step</button>
+          <button id="play" title="Play or pause (Space)">▶ Play</button>
+          <button id="forward" title="Next step (Right)">Step ▶</button>
+          <button id="next" title="Next scene (Down)">Scene ⏭</button>
+          <button id="reset" title="Back to the first frame (R)">⟲ Reset</button>
+          <span id="speeds" aria-label="Speed"></span>
+          <button id="clean" title="Show the stage only (H)">Recording mode (H)</button>
+          <button id="full" title="Full screen (F)">Full screen (F)</button>
+          <span id="time"></span>
+        </div>
+        <p class="help">Space play/pause · ← → step · ↑ ↓ scene · R reset · H hide controls · F full screen</p>
+      </div>
+    </main>
+    <noscript>This page needs JavaScript.</noscript>
+    <script src="data/scenes.js"></script>
+    <script src="js/stage.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
