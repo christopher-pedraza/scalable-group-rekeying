@@ -1,0 +1,21 @@
+{
+  "title": "4. Former members pool their keys",
+  "setup": {"scheme": "tgdh", "seed": 5, "n": 8, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "Eight members.", "view": {"tab": "tree"}},
+    {"caption": "u2 leaves.", "actions": [{"events": [{"kind": "leave", "member": 2}]}],
+     "view": {"tab": "tree"}},
+    {"caption": "u7 leaves later, so the two hold keys from different times.",
+     "actions": [{"events": [{"kind": "leave", "member": 7}]}],
+     "view": {"tab": "tree"}},
+    {"caption": "A new member joins and sends a message that neither leaver was there for.",
+     "actions": [{"events": [{"kind": "join", "member": 9}]},
+                 {"send": {"sender": 9, "text": "neither u2 nor u7 should see this"}}],
+     "view": {"tab": "send"}},
+    {"caption": "u2 and u7 pool every key they ever had: what does the closure reach?",
+     "view": {"tab": "perspectives", "viewer": "pool:2,7"}},
+    {"caption": "The collusion game from games.py, with signing on and off.",
+     "actions": [{"game": {"name": "collusion", "coalition": [2, 7]}}],
+     "view": {"tab": "attacks"}}
+  ]
+}

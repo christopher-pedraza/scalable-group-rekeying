@@ -1,0 +1,23 @@
+{
+  "default": {
+    "caption": "A join, that member leaving, then another member leaving and rejoining.",
+    "events": [["join", "new"], ["leave", "joined"], ["leave", 2], ["rejoin", 2]]
+  },
+  "no_sponsor_refresh": {
+    "caption": "A member joins and the same member leaves. Then the key of epoch 0 is leaked.",
+    "events": [["join", "new"], ["leave", "joined"]],
+    "leaked_epoch": 0
+  },
+  "stale_key_reuse": {
+    "caption": "A member leaves and later rejoins.",
+    "events": [["leave", 2], ["rejoin", 2]]
+  },
+  "wrap_under_departed": {
+    "caption": "A member leaves.",
+    "events": [["leave", 2]]
+  },
+  "skip_ancestor": {
+    "caption": "A member leaves.",
+    "events": [["leave", 2]]
+  }
+}

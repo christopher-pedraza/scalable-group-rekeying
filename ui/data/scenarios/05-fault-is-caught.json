@@ -1,0 +1,19 @@
+{
+  "title": "5. A broken rekey is caught",
+  "setup": {"scheme": "tgdh", "seed": 3, "n": 4, "group": "toy", "sign": true, "fault": "no_sponsor_refresh"},
+  "steps": [
+    {"caption": "This group has an injected fault: the sponsor keeps its old share.",
+     "view": {"tab": "tree"}},
+    {"caption": "u5 joins. Check what the verifier already says.",
+     "actions": [{"events": [{"kind": "join", "member": 5}]}],
+     "view": {"tab": "verifier"}},
+    {"caption": "u5 leaves again. Compare the group key fingerprints in the timeline.",
+     "actions": [{"events": [{"kind": "leave", "member": 5}]}],
+     "view": {"tab": "verifier"}},
+    {"caption": "Check in the access matrix whether anyone gained access with their own keys. Then: the group key of epoch 0 leaks. What else does it open?",
+     "actions": [{"game": {"name": "leaked_key", "epoch": 0}}],
+     "view": {"tab": "attacks"}},
+    {"caption": "The same from the adversary's side: an eavesdropper given the key of epoch 0.",
+     "view": {"tab": "perspectives", "viewer": "epoch:0"}}
+  ]
+}

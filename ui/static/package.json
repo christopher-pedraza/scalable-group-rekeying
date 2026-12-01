@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Marks the page's scripts as ES modules for node (syntax check and tests). No dependencies, no build step."
+}

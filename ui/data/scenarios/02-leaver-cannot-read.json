@@ -1,0 +1,21 @@
+{
+  "title": "2. A member leaves and tries to read",
+  "setup": {"scheme": "tgdh", "seed": 7, "n": 8, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "Eight members. u5 will leave: look at its path and co-path first.",
+     "view": {"tab": "tree", "member": 5}},
+    {"caption": "u1 sends a message while u5 is a member. Check who can read it.",
+     "actions": [{"send": {"sender": 1, "text": "while u5 is still here"}}],
+     "view": {"tab": "send"}},
+    {"caption": "u5 leaves. Which nodes changed, and who is the sponsor?",
+     "actions": [{"events": [{"kind": "leave", "member": 5}]}],
+     "view": {"tab": "tree"}},
+    {"caption": "u1 sends a second message. Compare who reads each of the two.",
+     "actions": [{"send": {"sender": 1, "text": "after u5 left"}}],
+     "view": {"tab": "send"}},
+    {"caption": "u5 keeps all its old keys. Which epochs can it read with them and the whole transcript?",
+     "view": {"tab": "perspectives", "viewer": "5", "viewer2": "1"}},
+    {"caption": "The verifier's judgement over the whole run.",
+     "view": {"tab": "verifier"}}
+  ]
+}
