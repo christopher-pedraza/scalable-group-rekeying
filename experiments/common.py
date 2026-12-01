@@ -21,7 +21,8 @@ SEED = 1
 SCHEMES = (
     "tgdh",
     "star",
-)  # TODO: add "lkh" once they are implemented
+    "lkh",
+)
 
 # A hand-written run on 8 members. It stays fixed instead of coming from workload.py,
 # because random events may lack the cases that make a faulty scheme reuse a key, and
