@@ -24,7 +24,7 @@ from scalable_group_rekeying.types import (
     to_jsonable,
 )
 from scalable_group_rekeying.verifier import Verifier
-from ui import attacks, compare, scenarios, views
+from ui import attacks, compare, live, scenarios, views
 from ui.access import Access, Spec, parse_spec
 from ui.jobs import Jobs
 from ui.session import (
@@ -154,6 +154,8 @@ class App:
             "/api/experiments/output": self.experiment_output,
             "/api/experiments/results": self.experiment_results,
             "/api/save": self.save,
+            "/api/live": self.live_list,
+            "/api/live/run": self.live_run,
         }
         self.post = {
             "/api/new": self.new,
@@ -528,6 +530,14 @@ class App:
 
     def experiment_results(self, query: Mapping[str, str]) -> Json:
         return self.jobs.results(query.get("name", ""))
+
+    # ---- live experiments (ui/live.py) ----
+
+    def live_list(self, query: Mapping[str, str]) -> Json:
+        return live.listing()
+
+    def live_run(self, query: Mapping[str, str]) -> Json:
+        return live.run(dict(query))
 
     # ---- session files ----
 
