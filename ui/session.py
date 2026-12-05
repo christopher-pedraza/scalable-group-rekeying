@@ -58,8 +58,6 @@ class ApiError(Exception):
 def describe(error: Exception) -> str:
     """An error as text for the browser. Only messages the core raises on purpose are
     passed on, so no key can slip out inside an unexpected error."""
-    if isinstance(error, NotImplementedError):
-        return "not implemented yet"
     if isinstance(error, ApiError | ValueError | RuntimeError):
         return str(error)
     return f"{type(error).__name__} (details in the server's terminal)"
@@ -383,7 +381,7 @@ class Session:
         info = self.history[epoch]
         if viewer is None:
             if info.snapshot is None:
-                raise ApiError(info.note or "no snapshot", 501)
+                raise ApiError(info.note or "no snapshot", 500)
             return info.snapshot
         if epoch == self.epoch and not self.broken:
             return self.simulator.scheme.snapshot(viewer)

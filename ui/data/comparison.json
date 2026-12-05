@@ -1,10 +1,47 @@
 {
-  "note": "Edit this file: fill in each cell. Empty cells are shown as 'not written yet'. The page reads it again on every comparison.",
   "columns": ["star", "lkh", "tgdh"],
   "rows": [
-    {"label": "Trusted party", "star": "", "lkh": "", "tgdh": ""},
-    {"label": "Contributory key", "star": "", "lkh": "", "tgdh": ""},
-    {"label": "Rounds per event", "star": "", "lkh": "", "tgdh": ""},
-    {"label": "If one group key leaks", "star": "", "lkh": "", "tgdh": ""}
+    {
+      "label": "Trusted party",
+      "star": "Yes: a controller creates and sends every key",
+      "lkh": "Yes: a controller keeps the key tree",
+      "tgdh": "No: the members agree on the key together"
+    },
+    {
+      "label": "Contributory key",
+      "star": "No: the controller draws it",
+      "lkh": "No: the controller draws it",
+      "tgdh": "Yes: every member's share goes into it"
+    },
+    {
+      "label": "Rounds per event",
+      "star": "1: one multicast, plus a unicast to each joiner",
+      "lkh": "1: one multicast, plus a unicast to each joiner",
+      "tgdh": "Join: 2 (the joiner, then the sponsor). Leave: 1 (the sponsor)"
+    },
+    {
+      "label": "Cost of one join",
+      "star": "2 wraps",
+      "lkh": "About log_d(n) + 1 wraps",
+      "tgdh": "Grows with log2(n): 10 exponentiations in sequence at n = 1024"
+    },
+    {
+      "label": "Cost of one leave",
+      "star": "n − 1 wraps",
+      "lkh": "About d · log_d(n) wraps",
+      "tgdh": "Grows with log2(n): 19 exponentiations in sequence at n = 1024"
+    },
+    {
+      "label": "Batches events",
+      "star": "Yes: one new key per batch",
+      "lkh": "Yes: each changed node gets one new key per batch",
+      "tgdh": "No: one event at a time"
+    },
+    {
+      "label": "If one group key leaks",
+      "star": "It also opens later epochs, up to the next leave: a join wraps the new key under the old one",
+      "lkh": "It also opens later epochs, up to the next leave: a join wraps the new key under the old one",
+      "tgdh": "No other epoch: the group key is a one-way function of the root secret"
+    }
   ]
 }

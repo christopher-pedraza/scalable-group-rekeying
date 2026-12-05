@@ -7,14 +7,12 @@ history checks) runs outside it, on frozen copies or disposable replays.
 import itertools
 import json
 import threading
-import traceback
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
 from scalable_group_rekeying.scheme import RekeyScheme, make_scheme
-from scalable_group_rekeying.simulator import Simulator
 from scalable_group_rekeying.types import (
     Event,
     EventKind,
@@ -24,7 +22,7 @@ from scalable_group_rekeying.types import (
     to_jsonable,
 )
 from scalable_group_rekeying.verifier import Verifier
-from ui import attacks, compare, scenarios, views
+from ui import attacks, compare, live, scenarios, views
 from ui.access import Access, Spec, parse_spec
 from ui.jobs import Jobs
 from ui.session import (
@@ -72,42 +70,13 @@ def query_int(query: Mapping[str, str], name: str) -> int | None:
 
 
 def probe_scheme(name: str) -> Json:
-    """What a scheme says it can do, read from the object, and whether it runs. A
-    scheme that is missing or broken is reported, so the others stay usable."""
-    entry: Json = {
+    """What a scheme says it can do, read from the object."""
+    scheme = make_scheme(name)
+    return {
         "name": name,
-        "supports_batch": False,
-        "supported_faults": [Fault.NONE.value],
-        "implemented": False,
+        "supports_batch": scheme.supports_batch,
+        "supported_faults": [f.value for f in Fault if f in scheme.supported_faults],
     }
-    try:
-        scheme = make_scheme(name)
-        entry["supports_batch"] = scheme.supports_batch
-        entry["supported_faults"] = [
-            f.value for f in Fault if f in scheme.supported_faults
-        ]
-        # a stub can be created, but not initialised
-        Simulator(scheme).init([MemberId(1), MemberId(2)])
-        entry["implemented"] = True
-    except NotImplementedError:
-        pass
-    except Exception as error:
-        traceback.print_exc()
-        entry["error"] = describe(error)
-    return entry
-
-
-def probe_workload() -> bool:
-    """False while workload.py is a stub, or cannot be imported."""
-    try:
-        from scalable_group_rekeying import workload
-
-        workload.random_events([MemberId(1)], 1, 0)
-    except (NotImplementedError, ImportError, SyntaxError):
-        return False
-    except Exception:  # written but failing: let a churn request say why
-        traceback.print_exc()
-    return True
 
 
 class _FrozenKeys:
@@ -154,6 +123,8 @@ class App:
             "/api/experiments/output": self.experiment_output,
             "/api/experiments/results": self.experiment_results,
             "/api/save": self.save,
+            "/api/live": self.live_list,
+            "/api/live/run": self.live_run,
         }
         self.post = {
             "/api/new": self.new,
@@ -209,7 +180,6 @@ class App:
     def meta(self, query: Mapping[str, str]) -> Json:
         return {
             "schemes": [probe_scheme(name) for name in SCHEMES],
-            "churn_implemented": probe_workload(),
             "limits": {
                 "min_degree": MIN_DEGREE,
                 "max_degree": MAX_DEGREE,
@@ -357,10 +327,7 @@ class App:
             info = session.history[epoch]
             snapshot = info.snapshot
             if viewer is not None:
-                try:
-                    snapshot = session.snapshot(epoch, viewer)
-                except NotImplementedError:
-                    snapshot = None
+                snapshot = session.snapshot(epoch, viewer)
             log = list(session.log)
         if viewer is not None and snapshot is None and info.snapshot is not None:
             snapshot = session.replayed(epoch, log, viewer)
@@ -528,6 +495,14 @@ class App:
 
     def experiment_results(self, query: Mapping[str, str]) -> Json:
         return self.jobs.results(query.get("name", ""))
+
+    # ---- live experiments (ui/live.py) ----
+
+    def live_list(self, query: Mapping[str, str]) -> Json:
+        return live.listing()
+
+    def live_run(self, query: Mapping[str, str]) -> Json:
+        return live.run(dict(query))
 
     # ---- session files ----
 
