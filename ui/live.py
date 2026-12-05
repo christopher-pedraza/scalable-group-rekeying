@@ -721,15 +721,20 @@ def _reuse(simulator: Simulator, people: Sequence[MemberId]) -> list[list[str]]:
     return found
 
 
-def _secrecy(options: dict[str, str]) -> list[Json]:
-    """Runs the shared scenario; the grid fills in one epoch per step."""
-    scheme = _scheme_option(options)
+def _fault_option(scheme: str, options: dict[str, str]) -> Fault:
     try:
         fault = Fault(options.get("fault", "none"))
     except ValueError as error:
         raise ApiError(f"unknown fault {options.get('fault')!r}") from error
     if fault not in make_scheme(scheme).supported_faults:
         raise ApiError(f"{NAMES[scheme]} does not support the fault {fault.value}")
+    return fault
+
+
+def _secrecy(options: dict[str, str]) -> list[Json]:
+    """Runs the shared scenario; the grid fills in one epoch per step."""
+    scheme = _scheme_option(options)
+    fault = _fault_option(scheme, options)
     simulator, panels = _replay(
         scheme, SchemeConfig(seed=SEED, fault=fault), common.SCENARIO
     )
@@ -861,11 +866,16 @@ def _collusion(options: dict[str, str]) -> list[Json]:
 
 
 def _leaked(options: dict[str, str]) -> list[Json]:
-    """Runs the shared scenario, then leaks each epoch's group key in turn."""
+    """Runs the shared scenario, with the chosen fault, then leaks each epoch's group
+    key in turn."""
     scheme = _scheme_option(options)
-    simulator, panels = _replay(scheme, SchemeConfig(seed=SEED), common.SCENARIO)
+    fault = _fault_option(scheme, options)
+    simulator, panels = _replay(
+        scheme, SchemeConfig(seed=SEED, fault=fault), common.SCENARIO
+    )
     n = len(simulator.epochs)
     dh = simulator.scheme.config.dh
+    keys = [r.group_key for r in simulator.epochs]
     opened = [
         set(
             leaked_key(
@@ -892,6 +902,14 @@ def _leaked(options: dict[str, str]) -> list[Json]:
             "legend": "key",
         }
 
+    def names(epochs: Iterable[int]) -> str:
+        return ", ".join(f"e{e}" for e in sorted(epochs))
+
+    if fault is Fault.WRAP_UNDER_DEPARTED:
+        wrapped = " Every new key, after a leave too, was wrapped under the old one."
+    else:
+        wrapped = " Each join after it sent the new key wrapped under the old one."
+
     steps = [
         _step(
             "The group runs",
@@ -902,32 +920,66 @@ def _leaked(options: dict[str, str]) -> list[Json]:
         )
     ]
     for k in range(n):
-        more = sorted(opened[k])
         what = _what(simulator, k)
-        if more:
-            why = (
-                " Each join after it sent the new key wrapped under the old one."
-                if scheme != "tgdh"
-                else ""
-            )
+        if opened[k]:
+            # the same bytes as the leaked key, or a key reached through wraps
+            same = {e for e in opened[k] if keys[e] == keys[k]}
             caption = (
-                f"Key of epoch {k} ({what}) leaked: it also opens "
-                f"{', '.join(f'e{e}' for e in more)}.{why}"
+                f"Key of epoch {k} ({what}) leaked: it also opens {names(opened[k])}"
             )
+            if same == opened[k]:
+                caption += ", which had the very same group key."
+            elif same:
+                caption += f". Of these, {names(same)} had the very same group key."
+            else:
+                caption += "."
+            if opened[k] - same:
+                caption += wrapped
             tone = "bad"
         else:
             caption = f"Key of epoch {k} ({what}) leaked: it opens no other epoch."
             tone = "good"
         steps.append(_step(f"leak e{k}", caption, [panels[k]], tone, grid=grid(k + 1)))
+
     total = sum(len(o) for o in opened)
-    if scheme == "tgdh":
+    repeats = [(k, e) for k in range(n) for e in range(k + 1, n) if keys[k] == keys[e]]
+    if scheme == "tgdh" and fault is Fault.NO_SPONSOR_REFRESH:
+        pairs = "; ".join(f"e{k} and e{e}" for k, e in repeats)
+        last = (
+            f"{total} other epochs opened. The sponsor kept its old share, so when u9 "
+            f"left, the tree went back to exactly its e0 state. These epochs share one "
+            f"group key: {pairs}, so leaking one opens the other. Correct TGDH draws "
+            "a new share every time, and a leaked key opens nothing else."
+        )
+    elif scheme == "tgdh" and fault is Fault.STALE_KEY_REUSE:
+        last = (
+            "A rejoiner reused its old share, but the other shares are new, so every "
+            "epoch still has its own group key: a leaked key opens no other epoch. "
+            "Experiment 4 shows how the verifier catches this fault."
+        )
+    elif scheme == "tgdh":
         last = "In TGDH a leaked group key never opens another epoch."
+    elif fault is Fault.STALE_KEY_REUSE:
+        last = (
+            f"{total} other epochs opened. Every new key kept the old bytes, so one "
+            "leaked key is the key of every epoch."
+        )
+    elif fault is Fault.WRAP_UNDER_DEPARTED:
+        last = (
+            f"{total} other epochs opened. Every new key was wrapped under the old "
+            "one, after a leave too, so a leaked key reads every later epoch."
+        )
     else:
         last = (
             f"{total} other epochs opened. Star and LKH trade key independence for "
             "cheap joins: a join wraps the new key under the old one, so a leaked key "
             "reads forward until the next leave cuts it off."
         )
+        if fault is Fault.SKIP_ANCESTOR:
+            last += (
+                " Skipping an ancestor lets a leaver follow the path to the new root, "
+                "but an outsider who holds only the group key gains nothing more."
+            )
     steps.append(_result(steps, last, "bad" if total else "good"))
     return steps
 
@@ -1087,7 +1139,7 @@ EXPERIMENTS: list[dict[str, Any]] = [
         "question": "If one epoch's group key leaks, which other epochs does it open?",
         "watch": "Each row leaks one key. Red: another epoch it opens.",
         "run": _leaked,
-        "options": ["scheme"],
+        "options": ["scheme", "fault"],
     },
 ]
 

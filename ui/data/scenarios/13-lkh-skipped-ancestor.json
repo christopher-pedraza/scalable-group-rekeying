@@ -1,0 +1,18 @@
+{
+  "title": "13. A broken LKH is caught",
+  "setup": {"scheme": "lkh", "seed": 3, "n": 9, "degree": 3, "group": "toy", "sign": true, "fault": "skip_ancestor"},
+  "steps": [
+    {"caption": "This LKH group has an injected fault: after a leave, the lowest node above the leaver keeps its old key.",
+     "view": {"tab": "tree", "member": 2}},
+    {"caption": "u2 leaves. Its parent keeps the old key, and the new root key is still wrapped under it.",
+     "actions": [{"events": [{"kind": "leave", "member": 2}]}],
+     "view": {"tab": "inspector"}},
+    {"caption": "The verifier reports a secrecy violation: u2 can read the new epoch.",
+     "view": {"tab": "verifier"}},
+    {"caption": "u1 sends a message, and u2 reads it although it has left.",
+     "actions": [{"send": {"sender": 1, "text": "u2 should not read this"}}],
+     "view": {"tab": "send"}},
+    {"caption": "u2's side: its parent's old key opens the root's new key.",
+     "view": {"tab": "perspectives", "viewer": "2"}}
+  ]
+}

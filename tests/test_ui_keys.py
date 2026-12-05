@@ -112,6 +112,7 @@ def test_no_key_in_scenarios_faults_and_loading() -> None:
                 client.ok("/api/scenario", {"id": scenario["id"], "step": step})
                 rings, group, signing = secrets_of(client)
                 secrets |= rings | group | signing
+        client.ok("/api/new", {"scheme": "tgdh"})  # the faults below are TGDH's
         for fault in ("no_sponsor_refresh", "stale_key_reuse"):
             client.ok("/api/fault", {"fault": fault})
             rings, group, signing = secrets_of(client)

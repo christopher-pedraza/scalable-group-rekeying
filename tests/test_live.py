@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from experiments.exp4_secrecy import EXPECTED
+from experiments.exp7_leaked_key import EXPECTED as LEAK_EXPECTED
 from ui import live
 from ui.session import ApiError
 
@@ -101,12 +102,38 @@ def test_tgdh_leaked_key_opens_nothing_else() -> None:
 
 
 @pytest.mark.parametrize(
+    ("scheme", "fault"), sorted(LEAK_EXPECTED), ids=lambda v: str(v)
+)
+def test_leaked_key_agrees_with_experiment_7(scheme: str, fault: Fault) -> None:
+    rows = _steps(id="7", scheme=scheme, fault=fault.value)[-1]["grid"]["rows"]
+    leaks = any("leak" in row["cells"] for row in rows)
+    assert leaks == LEAK_EXPECTED[scheme, fault]
+
+
+def test_without_sponsor_refresh_e0_and_e2_open_each_other() -> None:
+    steps = _steps(id="7", scheme="tgdh", fault="no_sponsor_refresh")
+    rows = {row["label"]: row["cells"] for row in steps[-1]["grid"]["rows"]}
+    opened = {
+        label: [e for e, cell in enumerate(cells) if cell == "leak"]
+        for label, cells in rows.items()
+    }
+    assert opened == {f"key of e{k}": [] for k in range(9)} | {
+        "key of e0": [2],
+        "key of e2": [0],
+    }
+    assert "e0 and e2" in steps[-1]["caption"]
+    assert steps[-1]["tone"] == "bad"
+
+
+@pytest.mark.parametrize(
     "query",
     [
         {"id": "8"},
         {"id": "x"},
         {"id": "5", "scheme": "rsa"},
         {"id": "4", "scheme": "lkh", "fault": "no_sponsor_refresh"},
+        {"id": "7", "scheme": "star", "fault": "no_sponsor_refresh"},
+        {"id": "7", "scheme": "tgdh", "fault": "nonsense"},
     ],
 )
 def test_bad_requests_are_refused(query: dict[str, str]) -> None:

@@ -1,4 +1,4 @@
-"""The HTTP server: invalid actions, broken sessions, missing pieces and the checks
+"""The HTTP server: invalid actions, broken sessions, failures and the checks
 that keep other web pages out."""
 
 import sys
@@ -12,8 +12,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ui import session as ui_session
 
-from scalable_group_rekeying.scheme import make_scheme
-from scalable_group_rekeying.star import Star
 from scalable_group_rekeying.tgdh import TGDH
 from test_ui_support import Client, running
 
@@ -29,10 +27,6 @@ def fail(*args: object, **kwargs: object) -> None:
     raise RuntimeError("injected failure")
 
 
-def missing(*args: object, **kwargs: object) -> None:
-    raise NotImplementedError
-
-
 # ---------- the page ----------
 
 
@@ -40,7 +34,7 @@ def test_serves_the_page_and_nothing_else(client: Client) -> None:
     status, page = client.request("GET", "/")
     assert status == 200 and "Group rekeying" in page
     assert client.request("GET", "/js/main.js")[0] == 200
-    for path in ("/package.json", "/../session.py", "/js/../../NOTES.md", "/api"):
+    for path in ("/package.json", "/../session.py", "/js/../../README.md", "/api"):
         assert client.request("GET", path)[0] == 404, path
 
 
@@ -264,7 +258,7 @@ def test_invalid_messages(client: Client, body: dict[str, Any]) -> None:
     assert client.ok("/api/state")["messages"] == []
 
 
-# ---------- broken sessions and missing pieces ----------
+# ---------- broken sessions and failures ----------
 
 
 def test_an_action_that_fails_halfway_breaks_the_session(
@@ -302,59 +296,27 @@ def test_a_rejected_action_does_not_break_the_session(client: Client) -> None:
     assert client.events(("leave", 4))["session"]["epoch"] == 1
 
 
-def test_an_unimplemented_step_is_reported_as_such(
-    client: Client, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(TGDH, "_apply", missing)
-
-    status, answer = client.post("/api/event", {"events": [{"kind": "join"}]})
-
-    assert status == 501 and answer["error"] == "not implemented yet"
-    assert answer["state"]["session"]["broken"] is not None
-
-
-def test_a_stub_scheme_shows_as_not_implemented(
-    client: Client, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(Star, "members", missing)  # holds once star.py is written
-
+def test_meta_lists_what_each_scheme_supports(client: Client) -> None:
     listed = {s["name"]: s for s in client.ok("/api/meta")["schemes"]}
-    status, answer = client.post("/api/new", {"scheme": "star"})
 
-    assert listed["star"]["implemented"] is False
-    assert listed["tgdh"]["implemented"] is True
+    assert set(listed) == {"star", "lkh", "tgdh"}
     assert listed["tgdh"]["supports_batch"] is False
-    assert status == 501 and answer["error"] == "not implemented yet"
-    assert client.ok("/api/state")["session"]["id"] == 1  # the group is still there
+    assert listed["star"]["supports_batch"] is listed["lkh"]["supports_batch"] is True
+    assert "no_sponsor_refresh" in listed["tgdh"]["supported_faults"]
+    assert "skip_ancestor" in listed["lkh"]["supported_faults"]
 
 
-def test_one_broken_module_leaves_the_rest_usable(
-    client: Client, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def unimportable(name: str, *args: Any) -> Any:
-        if name == "lkh":
-            raise ImportError("cannot import lkh")
-        return make_scheme(name, *args)
-
-    monkeypatch.setattr("ui.api.make_scheme", unimportable)
-
-    listed = {s["name"]: s for s in client.ok("/api/meta")["schemes"]}
-
-    assert listed["lkh"]["implemented"] is False and listed["lkh"]["error"]
-    assert listed["tgdh"]["implemented"] is True
-
-
-def test_a_missing_tree_view_does_not_stop_the_session(
+def test_a_failing_tree_view_does_not_stop_the_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(TGDH, "snapshot", missing)
+    monkeypatch.setattr(TGDH, "snapshot", fail)
     with running() as client:
         client.ok("/api/new", {"n": 3})
         client.events(("leave", 3))
 
         status, answer = client.get("/api/snapshot")
 
-        assert status == 501 and "not implemented yet" in answer["error"]
+        assert status == 500 and "injected failure" in answer["error"]
         assert client.ok("/api/access?viewer=3")["readable"]
 
 
