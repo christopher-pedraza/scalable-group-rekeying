@@ -1,0 +1,14 @@
+{
+  "title": "10. A member forges a rekey message",
+  "setup": {"scheme": "tgdh", "seed": 2, "n": 6, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "Every rekey message is signed by its sender, and members check the signature before using anything in it.",
+     "view": {"tab": "inspector", "epoch": 0}},
+    {"caption": "u6 leaves. The sponsor signs the new blinded keys of its path.",
+     "actions": [{"events": [{"kind": "leave", "member": 6}]}],
+     "view": {"tab": "inspector"}},
+    {"caption": "u1 tries to make u2 accept fake blinded keys while a new member joins. With signing on, u2 rejects every forgery. With signing off, it accepts one: every member holds the group key, so only the signature tells u2 who really sent a message.",
+     "actions": [{"game": {"name": "forged_rekey", "attacker": 1, "victim": 2}}],
+     "view": {"tab": "attacks"}}
+  ]
+}

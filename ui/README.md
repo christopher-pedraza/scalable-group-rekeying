@@ -52,14 +52,14 @@ public and always sent.
 | `access.py` | perspectives, closures (cached, one at a time), who reads what |
 | `views.py` | core objects to JSON, and which key values may leave |
 | `attacks.py`, `compare.py`, `scenarios.py`, `jobs.py` | games and faults, comparison and batch preview, scenarios, experiment runs |
+| `live.py` | the live experiments page (`static/live.html`, `./run.sh --live`): a small version of each experiment, recorded as steps |
 | `static/` | the page; `js/layout.js` places tree nodes, `js/tree.js` draws them, `js/views/` has one file per tab |
-| `fixtures/` | static Star and LKH snapshots, read by tests only |
 
-## Files you can edit (read again on every use)
+## Data files (read again on every use)
 
 | File | Content |
 |---|---|
-| `data/comparison.json` | the qualitative comparison table (**empty: write it**) |
+| `data/comparison.json` | the qualitative comparison table |
 | `data/scenarios/*.json` | guided scenarios |
 | `data/faults.json` | the event script run for each fault |
 | `data/glossary.json` | tooltips, and what the verifier assumes |

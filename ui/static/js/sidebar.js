@@ -38,7 +38,6 @@ function setupSection(app) {
   const warnings = h("div", {});
   const warn = () => {
     const notes = [];
-    if (!scheme.implemented) notes.push(`${form.scheme}: not implemented yet.`);
     if (form.scheme === "tgdh" && form.n > limits.tgdh_max) notes.push(`TGDH is limited to ${limits.tgdh_max} members.`);
     else if (form.scheme === "tgdh" && form.n > limits.tgdh_warn) notes.push(`Above ${limits.tgdh_warn} TGDH members, creating the group and each action take seconds.`);
     if (form.scheme === "tgdh" && form.group === "2048" && form.n > limits.slow_group_warn) notes.push(`The 2048-bit group is very slow above ${limits.slow_group_warn} members.`);
@@ -56,7 +55,7 @@ function setupSection(app) {
   return section(
     "Setup",
     field("Scheme", select(
-      schemes.map((s) => [s.name, `${s.name.toUpperCase()}${s.implemented ? "" : " (not implemented yet)"}`]),
+      schemes.map((s) => [s.name, s.name.toUpperCase()]),
       form.scheme, set("scheme", true),
     )),
     field("Seed", h("span", { class: "row" }, seed,
@@ -256,9 +255,6 @@ function sendSection(app) {
 }
 
 function churnSection(app) {
-  if (!app.meta.churn_implemented) {
-    return section("Random churn", h("p", { class: "hint" }, "not implemented yet (workload.py)"));
-  }
   const form = app.forms.churn;
   const { remaining, total } = app.state.churn;
   const set = (name) => (value) => {
