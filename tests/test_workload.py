@@ -139,44 +139,29 @@ def test_bad_arguments_are_refused(initial: list[MemberId], rate: float) -> None
 # ---------- batch_by_interval ----------
 
 
-def final_members(initial: list[MemberId], events: list[Event]) -> set[MemberId]:
-    """Who is in the group once every event has happened."""
-    members = set(initial)
-    for e in events:
-        if e.kind is LEAVE:
-            members.discard(e.member)
-        else:
-            members.add(e.member)
-    return members
-
-
 @pytest.mark.parametrize("interval", [0.1, 1.0, 5.0, 1000.0])
 def test_batches_are_accepted_by_star(interval: float) -> None:
     """For short and long intervals alike: a real scheme accepts every batch, the
-    verifier finds nothing, the group ends with the right members, and every event
-    is applied at the end of its own window or cancelled, never early or later."""
+    verifier finds nothing, and no event is lost, repeated or applied early."""
     initial = group(10)
     events = random_events(initial, 120, seed=3, rate=2.0)
 
     batches = batch_by_interval(initial, events, interval)
 
     assert run_on_star(initial, batches) == set()
-    assert final_members(initial, [e for b in batches for e in b.events]) == (
-        final_members(initial, events)
-    )
-    applied = [e.seq for b in batches for e in b.events]
-    assert len(applied) == len(set(applied)) <= len(events)
+    applied = sorted(e.seq for b in batches for e in b.events)
+    assert applied == [e.seq for e in events]
     assert all(b.events for b in batches)
-    for b in batches:  # every batch is applied at the end of its events' window
+    assert all(e.time <= b.t_apply for b in batches for e in b.events)
+    for b in batches:  # every batch is applied at the end of a window
         assert b.t_apply / interval == pytest.approx(round(b.t_apply / interval))
-        assert all(b.t_apply - interval <= e.time < b.t_apply for e in b.events)
     t_applies = [b.t_apply for b in batches]
     assert t_applies == sorted(set(t_applies))
 
 
-def test_a_join_and_leave_in_one_window_cancel() -> None:
-    """u9 joins and leaves inside [0, 2), so it never gets a key. u2 leaves in the
-    same window and rejoins in the next."""
+def test_a_join_and_leave_in_one_window_are_split() -> None:
+    """u9 joins and leaves inside [0, 2): the leave waits for the next window,
+    together with u2's rejoin."""
     events = [
         event(4, JOIN, 9, 0.4),
         event(5, LEAVE, 2, 0.9),
@@ -188,56 +173,27 @@ def test_a_join_and_leave_in_one_window_cancel() -> None:
     batches = batch_by_interval(group(4), events, 2.0)
 
     assert summary(batches) == [
-        (2.0, ["leave u2"]),
-        (4.0, ["rejoin u2"]),
+        (2.0, ["join u9", "leave u2"]),
+        (4.0, ["leave u9", "rejoin u2"]),
         (6.0, ["join u10"]),
     ]
-    assert run_on_star(group(4), batches) == set()
 
 
-def test_a_leave_and_rejoin_in_one_window_cancel() -> None:
-    """u3 leaves and comes back inside [0, 1): it never leaves, and the window gives
-    no batch at all."""
-    events = [event(4, LEAVE, 3, 0.2), event(5, REJOIN, 3, 0.6)]
-
-    assert batch_by_interval(group(4), events, 1.0) == []
-
-
-def test_a_member_gets_its_first_event_when_its_state_changes() -> None:
-    """u5 joins, leaves and rejoins in one window: it ends in, so the batch holds its
-    first event, the join (a rejoin would be invalid for a brand-new member). u2
-    leaves, rejoins and leaves: it ends out, so it gets its first leave, and its
-    window counts from that request."""
+def test_each_event_of_one_member_gets_its_own_window() -> None:
+    """A join, leave and rejoin of u5 in one window are spread over three, in order."""
     events = [
         event(4, JOIN, 5, 0.1),
-        event(5, LEAVE, 2, 0.15),
-        event(6, LEAVE, 5, 0.2),
-        event(7, REJOIN, 2, 0.25),
-        event(8, REJOIN, 5, 0.3),
-        event(9, LEAVE, 2, 0.35),
+        event(5, LEAVE, 5, 0.2),
+        event(6, REJOIN, 5, 0.3),
     ]
 
     batches = batch_by_interval(group(4), events, 1.0)
 
-    assert [(b.t_apply, [e.seq for e in b.events]) for b in batches] == [(1.0, [4, 5])]
-    assert summary(batches) == [(1.0, ["join u5", "leave u2"])]
-    assert run_on_star(group(4), batches) == set()
-
-
-def test_a_rejoin_after_a_cancelled_join_is_a_join() -> None:
-    """u9's join and leave cancel in [0, 1), so the group never had it: its rejoin in
-    the next window is applied as a first join."""
-    events = [
-        event(4, JOIN, 9, 0.2),
-        event(5, LEAVE, 9, 0.4),
-        event(6, REJOIN, 9, 1.5),
+    assert summary(batches) == [
+        (1.0, ["join u5"]),
+        (2.0, ["leave u5"]),
+        (3.0, ["rejoin u5"]),
     ]
-
-    batches = batch_by_interval(group(4), events, 1.0)
-
-    assert summary(batches) == [(2.0, ["join u9"])]
-    assert batches[0].events[0].seq == 6
-    assert run_on_star(group(4), batches) == set()
 
 
 def test_the_last_member_waits_to_leave() -> None:

@@ -4,16 +4,12 @@
 For each group size and interval T, the same seeded random events run on every scheme
 that supports batches (Star and LKH; TGDH rekeys one event at a time). The events of
 each interval [kT, (k+1)T) form one batch, applied at its end (batch_by_interval in
-workload.py). A member's events in one window are combined into their net effect, so
-a join and leave of the same member in a window cancel. T = 0 is the baseline: one
-rekey per event, applied when it happens.
+workload.py). T = 0 is the baseline: one rekey per event, applied when it happens.
 
 What it measures, per event so different intervals compare:
 - cost: wraps, unwraps, bytes on the wire and messages, and how many rekeys ran
-- how many events cancelled out (a member back where it started by the window's end)
 - the vulnerability window of each leave, in seconds: t_apply minus the time it was
-  asked for (a member's first leave of the window). The leaver can read everything
-  sent in that window. Cancelled leaves don't count: that member never lost access
+  asked for. The leaver can read everything sent in that window
 - the delay of each join or rejoin, measured the same way: how long a new member waits
   for the group key
 
@@ -28,8 +24,8 @@ far below these intervals, so it is left out of the window.
 
 Expected: cost per event falls as T grows, because one rekey covers many events (a
 Star rekey with any leave costs n wraps however many leaves it holds, and LKH shares
-the ancestors of several leavers). The average window grows like T / 2 and the longest
-stays below T, except for a leave held back because it would empty the group."""
+the ancestors of several leavers). The average window grows like T / 2, plus the extra
+wait of events pushed to a later interval when their member already changed in it."""
 
 from collections.abc import Sequence
 from statistics import mean
@@ -93,7 +89,6 @@ def _run(
 
     return {
         "rekeys": len(batches),
-        "cancelled": len(events) - sum(len(b.events) for b in batches),
         "wraps_per_event": per_event(sum(c.wraps for c in costs)),
         "unwraps_per_event": per_event(sum(c.unwraps for c in costs)),
         "bytes_per_event": per_event(sum(c.bytes_on_wire for c in costs)),
