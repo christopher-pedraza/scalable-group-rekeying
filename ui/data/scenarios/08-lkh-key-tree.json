@@ -1,0 +1,18 @@
+{
+  "title": "8. LKH: a tree of keys",
+  "setup": {"scheme": "lkh", "seed": 7, "n": 9, "degree": 3, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "LKH with degree 3: the controller keeps a tree of keys. Each member holds every key on its path to the root, and the root key is the group key. u5's path is highlighted.",
+     "view": {"tab": "tree", "member": 5}},
+    {"caption": "u5 leaves. Only the keys on its path change: its parent's and the root's. Each new key is wrapped under the key of each child, so u5 can't open any of them.",
+     "actions": [{"events": [{"kind": "leave", "member": 5}]}],
+     "view": {"tab": "inspector"}},
+    {"caption": "u4's side: it opens its parent's new key with its own leaf key, then the root's new key with that one.",
+     "view": {"tab": "perspectives", "viewer": "4"}},
+    {"caption": "u10 joins in the free slot. Each changed key is wrapped once under its own old key, which everyone below it already holds, and u10 gets its whole path in one unicast.",
+     "actions": [{"events": [{"kind": "join", "member": 10}]}],
+     "view": {"tab": "inspector"}},
+    {"caption": "The same events on every scheme. An LKH leave costs about d · log_d(n) wraps, against n − 1 in Star.",
+     "view": {"tab": "compare"}}
+  ]
+}

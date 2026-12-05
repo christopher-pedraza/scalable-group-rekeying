@@ -19,8 +19,6 @@ from ui.api import DATA_DIR, App
 from ui.jobs import ROOT, Jobs, default_commands
 
 from scalable_group_rekeying import workload
-from scalable_group_rekeying.lkh import LKH
-from scalable_group_rekeying.star import Star
 from scalable_group_rekeying.types import (
     Batch,
     Event,
@@ -335,21 +333,20 @@ def test_bad_game_requests(client: Client, game: dict[str, Any]) -> None:
     assert client.post("/api/game", game)[0] == 400
 
 
-def test_compare_shows_each_scheme_or_says_it_is_missing(
-    client: Client, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def missing(*args: object) -> None:
-        raise NotImplementedError
-
-    monkeypatch.setattr(Star, "members", missing)
-    monkeypatch.setattr(LKH, "members", missing)
+def test_compare_replays_the_events_on_every_scheme(client: Client) -> None:
     client.events(("join", 5))
     client.events(("leave", 1), ("leave", 2), grouped=True)
 
     answer = client.ok("/api/compare")
 
     schemes = {s["scheme"]: s for s in answer["schemes"]}
-    assert schemes["star"]["error"] == schemes["lkh"]["error"] == "not implemented yet"
+    for name in ("star", "lkh"):
+        assert "error" not in schemes[name]
+        assert [r["mode"] for r in schemes[name]["rows"]] == [
+            "single event",
+            "one batch",
+        ]
+        assert schemes[name]["rows"][1]["cost"]["wraps"] > 0
     tgdh = schemes["tgdh"]
     assert answer["labels"] == ["join u5", "leave u1, leave u2"]
     assert [r["mode"] for r in tgdh["rows"]] == [
@@ -501,7 +498,7 @@ PLAN = (
 def written_events(
     initial: Sequence[MemberId], n_events: int, seed: int, *, rate: float = 1.0
 ) -> list[Event]:
-    """Hand-written events in place of the workload stub."""
+    """Fixed events in place of random ones, so the test knows what comes next."""
     return [
         Event(len(initial) + i, kind, MemberId(m), float(i + 1))
         for i, (kind, m) in enumerate(PLAN)
@@ -513,19 +510,6 @@ def paired(
 ) -> list[Batch]:
     pairs = [tuple(events[i : i + 2]) for i in range(0, len(events), 2)]
     return [Batch(pair, pair[-1].time + interval) for pair in pairs]
-
-
-def test_churn_says_when_the_workload_is_missing(
-    client: Client, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def missing(*args: object, **kwargs: object) -> None:
-        raise NotImplementedError
-
-    monkeypatch.setattr(workload, "random_events", missing)
-
-    assert client.ok("/api/meta")["churn_implemented"] is False
-    status, answer = client.post("/api/churn", {"events": 4})
-    assert status == 501 and answer["error"] == "not implemented yet"
 
 
 def test_churn_plays_the_workload_one_step_at_a_time(

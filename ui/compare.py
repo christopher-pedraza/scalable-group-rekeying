@@ -120,7 +120,7 @@ def preview(setup: Setup, log: Sequence[LogEntry], change: Change) -> Json:
         try:
             copy = replay(setup, log)
             outcomes, mode = _apply(copy, replace(change, grouped=grouped))
-        except (ValueError, NotImplementedError, ApiError) as error:
+        except (ValueError, ApiError) as error:
             result[name] = {"error": describe(error)}
             continue
         costs: list[Any] = [o.cost for o in outcomes]

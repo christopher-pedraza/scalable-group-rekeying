@@ -1,0 +1,24 @@
+{
+  "title": "9. A leaked group key in Star",
+  "setup": {"scheme": "star", "seed": 3, "n": 6, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "Star, six members. What can an outsider do with one leaked group key and the whole transcript?",
+     "view": {"tab": "tree"}},
+    {"caption": "u7 and u8 join, one after the other.",
+     "actions": [{"events": [{"kind": "join", "member": 7}]},
+                 {"events": [{"kind": "join", "member": 8}]}],
+     "view": {"tab": "timeline"}},
+    {"caption": "u2 leaves, then u9 joins.",
+     "actions": [{"events": [{"kind": "leave", "member": 2}]},
+                 {"events": [{"kind": "join", "member": 9}]}],
+     "view": {"tab": "timeline"}},
+    {"caption": "The group key of epoch 0 leaks. It also opens e1 and e2: each join wrapped the new key under the old one. The leave at e3 used each member's KEK instead, which cuts the chain.",
+     "actions": [{"game": {"name": "leaked_key", "epoch": 0}}],
+     "view": {"tab": "attacks"}},
+    {"caption": "The same from the outsider's side: an eavesdropper given the key of epoch 0.",
+     "view": {"tab": "perspectives", "viewer": "epoch:0"}},
+    {"caption": "The key of epoch 3 leaks: it opens e4, the join after it. In TGDH, a leaked group key opens no other epoch, as experiment 7 shows.",
+     "actions": [{"game": {"name": "leaked_key", "epoch": 3}}],
+     "view": {"tab": "attacks"}}
+  ]
+}

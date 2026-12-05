@@ -1,0 +1,19 @@
+{
+  "title": "7. Star: one key server",
+  "setup": {"scheme": "star", "seed": 7, "n": 6, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "Star: a controller shares one key with each member (its KEK, on its leaf) and gives all of them the group key (on the root). Every member holds exactly two keys.",
+     "view": {"tab": "tree", "member": 2}},
+    {"caption": "u7 joins. The controller sends two messages: the new group key wrapped once under the old one, for everyone already in, and once under u7's own KEK.",
+     "actions": [{"events": [{"kind": "join", "member": 7}]}],
+     "view": {"tab": "inspector"}},
+    {"caption": "u3 leaves. It holds the old group key, so that key can't be used: the new key is wrapped under the KEK of each of the 6 members who stay.",
+     "actions": [{"events": [{"kind": "leave", "member": 3}]}],
+     "view": {"tab": "inspector"}},
+    {"caption": "u1 sends a message. Everyone but u3 can read it.",
+     "actions": [{"send": {"sender": 1, "text": "u3 has left"}}],
+     "view": {"tab": "send"}},
+    {"caption": "The cost of each epoch: a join costs 2 wraps, a leave one wrap per remaining member. That grows with the group, which is what LKH fixes.",
+     "view": {"tab": "timeline"}}
+  ]
+}

@@ -221,8 +221,8 @@ def message_bytes(msg: RekeyMessage) -> bytes:
 
     Numbers have a fixed width and anything of variable length is preceded by its
     length, so two different messages never give the same bytes."""
-    # TODO: IF WE EVER ADD OTHER FIELDS TO RekeyMessage, Wrap, or BlindedKey, WE NEED TO
-    # ADD THEM HERE, OTHERWISE THEY WON'T BE PROTECTED BY THE SIGNATURE
+    # Every field of RekeyMessage, Wrap and BlindedKey must appear here. A field added
+    # later and left out would not be protected by the signature
     parts = [
         b"rekey",
         _num(msg.epoch),
