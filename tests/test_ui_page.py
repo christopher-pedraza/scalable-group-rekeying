@@ -1,6 +1,6 @@
-"""The page, without a browser: script syntax, tree layout, and how Star and LKH data
-would be shown. The stubs send nothing yet, so those parts use static snapshots
-(ui/fixtures/) and wraps built by hand with the core's crypto functions."""
+"""The page, without a browser: script syntax, tree layout on real snapshots of each
+scheme, and how wraps are shown, using wraps built by hand with the core's crypto
+functions."""
 
 import json
 import shutil
@@ -37,7 +37,6 @@ from scalable_group_rekeying.types import (
 
 UI = Path(views.__file__).parent
 STATIC = UI / "static"
-FIXTURES = UI / "fixtures"
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="node is not installed")
 
@@ -98,35 +97,17 @@ def lay_out(snapshot: dict[str, Any], options: str) -> Any:
     return json.loads(result.stdout)
 
 
-def fixture(name: str) -> Any:
-    return json.loads((FIXTURES / f"{name}_snapshot.json").read_text())
-
-
-def real_tgdh() -> Any:
-    scheme = make_scheme("tgdh")
+def real_snapshot(name: str) -> Any:
+    """A 40-member group of the scheme, as member u3 sees it."""
+    scheme = make_scheme(name)
     scheme.init([MemberId(m) for m in range(1, 41)])
     return to_jsonable(scheme.snapshot(MemberId(3)))
-
-
-@pytest.mark.parametrize("name", ["star", "lkh"])
-def test_fixtures_have_the_shape_of_a_real_snapshot(name: str) -> None:
-    real = real_tgdh()
-    data = fixture(name)
-
-    assert set(data) == set(real)
-    assert all(set(node) == set(real["nodes"][0]) for node in data["nodes"])
-    ids = {node["id"] for node in data["nodes"]}
-    for node in data["nodes"]:
-        assert set(node["children"]) <= ids
-        if node["children"]:
-            below = [n for n in data["nodes"] if n["parent"] == node["id"]]
-            assert node["size"] == sum(n["size"] for n in below)
 
 
 @needs_node
 @pytest.mark.parametrize("name", ["star", "lkh", "tgdh"])
 def test_large_trees_collapse_and_every_node_stays_findable(name: str) -> None:
-    data = real_tgdh() if name == "tgdh" else fixture(name)
+    data = real_snapshot(name)
 
     drawn = lay_out(data, "{ budget: 12 }")
 
@@ -145,7 +126,7 @@ def test_large_trees_collapse_and_every_node_stays_findable(name: str) -> None:
 @needs_node
 @pytest.mark.parametrize("name", ["star", "lkh", "tgdh"])
 def test_the_highlighted_member_stays_visible(name: str) -> None:
-    data = real_tgdh() if name == "tgdh" else fixture(name)
+    data = real_snapshot(name)
     member = data["members"][-2]
     leaf = next(n["id"] for n in data["nodes"] if n["member"] == member)
 
@@ -156,7 +137,7 @@ def test_the_highlighted_member_stays_visible(name: str) -> None:
 
 @needs_node
 def test_a_node_can_be_closed_and_opened_by_hand() -> None:
-    data = fixture("lkh")
+    data = real_snapshot("lkh")
 
     closed = lay_out(data, "{ toggled: new Map([[0, false]]) }")
     opened = lay_out(

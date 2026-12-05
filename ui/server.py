@@ -124,8 +124,6 @@ class Handler(BaseHTTPRequestHandler):
             data = self._encode(route(fields))
         except ApiError as error:
             self._failed(error.status, error)
-        except NotImplementedError as error:
-            self._failed(HTTPStatus.NOT_IMPLEMENTED, error)
         except ValueError as error:  # the core refusing an invalid action
             self._failed(HTTPStatus.BAD_REQUEST, error)
         except Exception as error:

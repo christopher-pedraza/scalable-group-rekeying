@@ -91,7 +91,7 @@ def play(setup: Setup, log: Sequence[LogEntry], params: Mapping[str, Any]) -> Js
         run: Json = {"sign": sign, "current": sign == setup.sign}
         try:
             run["result"] = to_jsonable(game(replace(setup, sign=sign), log))
-        except (ValueError, NotImplementedError, ApiError) as error:
+        except (ValueError, ApiError) as error:
             run["error"] = describe(error)  # ValueError: the game cannot be played
         runs.append(run)
     return {"name": name, "runs": runs}

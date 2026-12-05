@@ -1,0 +1,21 @@
+{
+  "title": "12. A member leaves and comes back",
+  "setup": {"scheme": "tgdh", "seed": 6, "n": 6, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "u1 sends a message while u3 is a member.",
+     "actions": [{"send": {"sender": 1, "text": "before u3 leaves"}}],
+     "view": {"tab": "send"}},
+    {"caption": "u3 leaves, and u1 sends another message.",
+     "actions": [{"events": [{"kind": "leave", "member": 3}]},
+                 {"send": {"sender": 1, "text": "while u3 is away"}}],
+     "view": {"tab": "send"}},
+    {"caption": "u3 rejoins with a new share, and u1 sends a third message. u3 reads the first and the third, but not the one sent while it was away.",
+     "actions": [{"events": [{"kind": "rejoin", "member": 3}]},
+                 {"send": {"sender": 1, "text": "after u3 is back"}}],
+     "view": {"tab": "send"}},
+    {"caption": "The access matrix shows u3's gap: it can read the epochs it was a member of, and no others.",
+     "view": {"tab": "access"}},
+    {"caption": "The verifier checks the whole run, the rejoin included.",
+     "view": {"tab": "verifier"}}
+  ]
+}
