@@ -16,13 +16,18 @@ EVENTS (random_events)
 
 BATCHES (batch_by_interval)
 - Window k is [kT, (k+1)T). Its events form one batch, applied at t_apply = (k+1)T.
-- A member may appear only once in a batch. When it has two events in one window
-  (say a join then a leave), the later one waits for the next window, and so does
-  every event of that member after it, so its events keep their order. Nothing is
-  dropped, so a later rejoin stays valid, and the extra wait counts toward the
-  vulnerability window that experiment 3 measures.
-- A leave that would remove the last member who was there before the batch also
-  waits for the next window.
+- A member's events in one window are combined into their net effect, as in batch
+  rekeying (Li et al.): only whether it is in the group at the end of the window
+  matters. If that is where it started (join then leave, or leave then rejoin), its
+  events cancel and the batch holds nothing for it. Otherwise the batch holds its
+  first event of the window, which has the right kind for its state at the start
+  (a leave if it was in, a join or rejoin if it was out). A rejoin of a member whose
+  only earlier stay cancelled out becomes a join, since the group never had it. So
+  every event is applied
+  at the end of the window it falls in, and a leaver keeps access for at most T.
+- A leave that would remove the last member who was there before the batch waits for
+  the next window, with the rest of that member's events: the new key needs someone
+  who stays to be sent to.
 - Empty windows give no batch.
 """
 
@@ -102,26 +107,39 @@ def random_events(
 def batch_by_interval(
     initial: Sequence[MemberId], events: Sequence[Event], interval: float
 ) -> list[Batch]:
-    """Collects the events of each interval into one batch, applied at its end.
+    """Collects the events of each interval into one batch, applied at its end, with
+    each member's events in the window combined into their net effect.
 
-    Empty intervals give no batch. Every batch is accepted by apply():
-    - no member appears twice: a member's second event in a window, and every event
-      of that member after it, waits for the next window
-    - at least one current member stays: a leave that would break this waits too
+    Empty intervals give no batch, and neither does an interval whose events all
+    cancel. Every batch is accepted by apply():
+    - no member appears twice: a member gets at most one event, its first of the
+      window, and none if its events cancel out
+    - at least one current member stays: a leave that would break this waits for the
+      next window, with the rest of that member's events
     - no event is later than t_apply
 
     Raises ValueError if interval isn't positive, the events aren't in time order or
     aren't a valid sequence for a group that starts with `initial`.
     """
-    # Refuse input the windows can't be built from
+    # Refuse input the windows can't be built from. Checking the whole sequence first
+    # means every member's events in a window start from its state in the group
     if interval <= 0:
         raise ValueError("interval must be positive")
     if any(b.time < a.time for a, b in pairwise(events)):
         raise ValueError("events must be in time order")
+    current = set(initial)
+    known = set(initial)
+    for event in events:
+        if not _valid(event, current, known):
+            raise ValueError(f"event {event.seq} is not valid: {event.kind}")
+        if event.kind is EventKind.LEAVE:
+            current.discard(event.member)
+        else:
+            current.add(event.member)
+            known.add(event.member)
 
-    # Track the membership as each batch is applied, to know what is valid next
     current = set(initial)  # members after the batches built so far
-    known = set(initial)  # everyone who was ever a member
+    known = set(initial)  # everyone the batches built so far ever added
     batches: list[Batch] = []
     waiting: list[Event] = []  # events not applied yet, oldest first
     i = 0  # next event in `events` not yet moved into `waiting`
@@ -140,26 +158,32 @@ def batch_by_interval(
             waiting.append(events[i])
             i += 1
 
-        # Take each member's first waiting event. A later event of a member that was
-        # already taken or deferred waits, and so does a leave that would remove the
-        # last member who was there before this batch
+        # Each member's events, in order. Dicts keep insertion order, so members come
+        # in the order of their first event
+        by_member: dict[MemberId, list[Event]] = {}
+        for event in waiting:
+            by_member.setdefault(event.member, []).append(event)
+
+        # Combine them: a member that ends the window where it started has nothing to
+        # apply. Any other gets its first event, whose kind fits its state now. A leave
+        # that would remove the last member from before this batch waits
         chosen: list[Event] = []
         deferred: list[Event] = []
-        taken: set[MemberId] = set()
         leaving: set[MemberId] = set()
-        for event in waiting:
-            if event.member in taken:
-                deferred.append(event)
-                continue
-            taken.add(event.member)
-            if event.kind is EventKind.LEAVE and current - leaving <= {event.member}:
-                deferred.append(event)
-                continue
-            if not _valid(event, current, known):
-                raise ValueError(f"event {event.seq} is not valid: {event.kind}")
-            chosen.append(event)
-            if event.kind is EventKind.LEAVE:
-                leaving.add(event.member)
+        for member, mine in by_member.items():
+            ends_in = mine[-1].kind is not EventKind.LEAVE
+            if ends_in == (member in current):
+                continue  # its events cancel out
+            first = mine[0]
+            if first.kind is EventKind.LEAVE:
+                if current - leaving <= {member}:
+                    deferred.extend(mine)
+                    continue
+                leaving.add(member)
+            elif member not in known:
+                # Its earlier join cancelled out, so to the group this is a first join
+                first = Event(first.seq, EventKind.JOIN, member, first.time)
+            chosen.append(first)
 
         # Close the window: one batch applied at its end, then update the membership.
         # If nothing could be applied and no new events will come, it never will be
@@ -171,9 +195,9 @@ def batch_by_interval(
                 else:
                     current.add(event.member)
                     known.add(event.member)
-        elif i >= len(events):
+        elif deferred and i >= len(events):
             raise ValueError("some events can never be applied")
-        waiting = deferred
+        waiting = sorted(deferred, key=lambda e: e.seq)
         window += 1
     return batches
 
