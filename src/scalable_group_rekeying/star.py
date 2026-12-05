@@ -184,8 +184,10 @@ class Star(RekeyScheme):
         stayers = sorted(m for m in self._leaves if m not in joiners)
         under_old = not leavers or self.config.fault is Fault.WRAP_UNDER_DEPARTED
         wraps: tuple[Wrap, ...]
+        # No one left (use old TEK)
         if under_old:
             wraps = (self._wrap(old_ref, old_key, [self._group_key]),)
+        # Someone left, use each member's KEK.
         else:
             wraps = tuple(
                 self._wrap(*self._leaves[m], [self._group_key]) for m in stayers

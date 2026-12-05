@@ -79,7 +79,6 @@ export async function comparePage(app, root) {
     { class: "costs wide" },
   );
 
-  const written = (text) => (text ? text : h("em", { class: "missing" }, "not written yet"));
   add(
     root,
     h("h2", {}, "Compare the schemes"),
@@ -115,8 +114,7 @@ export async function comparePage(app, root) {
     h("h3", {}, "Qualitative comparison"),
     table(
       ["", ...quality.columns.map((c) => c.toUpperCase())],
-      quality.rows.map((row) => [row.label, ...quality.columns.map((c) => written(row[c]))]),
+      quality.rows.map((row) => [row.label, ...quality.columns.map((c) => row[c])]),
     ),
-    h("p", { class: "hint" }, "Text from ui/data/comparison.json, which you write."),
   );
 }

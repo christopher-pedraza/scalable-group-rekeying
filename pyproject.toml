@@ -1,7 +1,7 @@
 [project]
 name = "scalable-group-rekeying"
 version = "0.1.0"
-description = "Add your description here"
+description = "Star, LKH and TGDH group rekeying, with a secrecy verifier, attack games, experiments and a demo UI."
 readme = "README.md"
 authors = [
     { name = "christopher-pedraza", email = "62347713+christopher-pedraza@users.noreply.github.com" }

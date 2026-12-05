@@ -197,7 +197,7 @@ class LKH(RekeyScheme):
             None,
         )
         if spot is None:  # the tree is full: split the shallowest leaf
-            # find the shallowest leaf
+            # find the shallowest leaf and make it an internal node
             old_leaf = next(n for n in _nodes(self._root) if n.member is not None)
             spot = self._new_node()
             created.append(spot)
@@ -207,6 +207,7 @@ class LKH(RekeyScheme):
             spot.parent = parent
             old_leaf.parent = spot
             spot.children.append(old_leaf)
+        # add new member to the new internal node
         leaf = self._new_node(member)
         leaf.parent = spot
         spot.children.append(leaf)
@@ -220,6 +221,7 @@ class LKH(RekeyScheme):
         node = leaf.parent
         assert node is not None  # the root is never a member's leaf
         node.children.remove(leaf)
+        # Keep deleting nodes with no children
         while not node.children and node.parent is not None:
             parent = node.parent
             parent.children.remove(node)
@@ -236,6 +238,7 @@ class LKH(RekeyScheme):
                 targets = sorted(self._leaves)
             for member in targets:
                 self.deliver(member, msg)
+        # For UI
         self._edges = tuple(
             WrapEdge(w.wrapper.node, p.node)
             for msg in messages
@@ -248,6 +251,8 @@ class LKH(RekeyScheme):
     def _init(self, batch: Batch) -> Sequence[RekeyMessage]:
         """Builds a balanced tree over the initial members, then sends every key
         wrapped under each of its children's keys in one multicast."""
+
+        # Build returns the head of the subtree it built
         tree = self._build([event.member for event in batch.events])
         if tree.member is not None:  # a lone member still gets a root above its leaf
             self._root = self._new_node()

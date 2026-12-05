@@ -1,6 +1,6 @@
 """The entry point: starts the demo UI and opens it in a browser.
 
-    ./run.sh [--port PORT] [--no-browser]
+    ./run.sh [--port PORT] [--no-browser] [--live]
 
 Everything it shows comes from the code in src/. See ui/README.md.
 """
@@ -28,6 +28,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--no-browser", action="store_true", help="only print the address"
     )
+    parser.add_argument(
+        "--live", action="store_true", help="open the live experiments page"
+    )
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be from 0 to 65535")
@@ -51,7 +54,7 @@ def open_browser(url: str) -> None:
         print("No browser to open: visit the address above.", flush=True)
 
 
-def run_ui(port: int, browser: bool) -> int:
+def run_ui(port: int, browser: bool, live: bool = False) -> int:
     """Serves the UI until Ctrl+C. Returns the exit status."""
     try:
         server = make_server(port)
@@ -62,8 +65,10 @@ def run_ui(port: int, browser: bool) -> int:
         )
         return 1
     print(f"Demo UI: {server.url}  (Ctrl+C stops it)", flush=True)
+    print(f"Live experiments: {server.url}live.html", flush=True)
+    url = f"{server.url}live.html" if live else server.url
     if browser:  # in a thread, so a slow browser never delays serving
-        threading.Thread(target=open_browser, args=(server.url,), daemon=True).start()
+        threading.Thread(target=open_browser, args=(url,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -75,7 +80,7 @@ def run_ui(port: int, browser: bool) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    return run_ui(args.port, browser=not args.no_browser)
+    return run_ui(args.port, browser=not args.no_browser, live=args.live)
 
 
 if __name__ == "__main__":

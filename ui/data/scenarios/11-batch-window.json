@@ -1,0 +1,19 @@
+{
+  "title": "11. Batching leaves in a window",
+  "setup": {"scheme": "lkh", "seed": 4, "n": 16, "degree": 4, "group": "toy", "sign": true},
+  "steps": [
+    {"caption": "LKH, 16 members. Instead of rekeying after every change, the controller can collect changes for a while and rekey once.",
+     "view": {"tab": "tree"}},
+    {"caption": "Three leaves are queued, not applied. Until the window closes, u3, u7 and u12 still hold the current group key.",
+     "actions": [{"queue": [{"kind": "leave", "member": 3}, {"kind": "leave", "member": 7}, {"kind": "leave", "member": 12}]}],
+     "view": {"tab": "tree"}},
+    {"caption": "u1 sends a message now. The three queued leavers can still read it: that is the price of batching.",
+     "actions": [{"send": {"sender": 1, "text": "sent during the window"}}],
+     "view": {"tab": "send"}},
+    {"caption": "The window closes: one rekey for all three leaves.",
+     "actions": [{"apply_queue": {"grouped": true}}],
+     "view": {"tab": "timeline"}},
+    {"caption": "Compare: Star and LKH apply the three leaves as one batch; TGDH can't batch, so it applies them one at a time.",
+     "view": {"tab": "compare"}}
+  ]
+}
