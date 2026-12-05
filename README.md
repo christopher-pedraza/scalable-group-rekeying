@@ -103,6 +103,38 @@ or "UNEXPECTED". It takes about 10 minutes, mostly for experiment 1 on groups of
 | 6 | `exp6_forgery` | Can a current member make another accept a forged rekey message? |
 | 7 | `exp7_leaked_key` | If one group key leaks, can an outsider read any other epoch? |
 
+## Report figures and numbers
+
+After the experiments, run these from the repository root, in this order:
+
+```bash
+uv run python -m figures.report_data     # extra measurements, about 7 minutes
+uv run python -m figures.random_check    # verifier on random workloads, several minutes
+uv run figures/make_figures.py           # draws the figures
+```
+
+- `report_data` runs the schemes again for the numbers the experiments don't give:
+  known-answer test vectors (it exits with an error if one doesn't match), the LKH
+  example trees, bytes on the wire with TGDH's 2048-bit group, small groups, and
+  primitive timings. It writes `results/report_data.json`.
+- `random_check` runs the verifier on random workloads for every scheme and writes
+  `results/random_check.json`. No figure uses it.
+- `make_figures` runs no scheme code. It only draws the JSON files above into
+  `results/figures/` (PNG and PDF), so run it after the other two. It needs
+  matplotlib, which `uv run` installs into a separate environment the first time,
+  without changing the project's environment.
+
+| Figure | Data |
+|---|---|
+| `fig_scaling` | experiment 1: wraps per join and per leave for Star and LKH, against their formulas |
+| `fig_tgdh` | experiment 1: TGDH's exponentiations per join and per leave, against 2h − 2 for the measured height h |
+| `fig_degree_batch` | experiments 2 and 3: LKH's tree degree, and batching |
+| `fig_bytes` | `report_data`: bytes per event, TGDH with the 2048-bit group |
+| `fig_tree` | `report_data`: an LKH join and leave on the example from Wong et al. |
+
+All runs are seeded, so every count and byte size comes out the same on every run.
+Only the timings in `report_data.json` depend on the machine.
+
 ## Animations (optional)
 
 `visualizer/index.html` plays prerecorded animations of each scheme and of the security
@@ -122,6 +154,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy   # lint, for
 |---|---|
 | `src/scalable_group_rekeying/` | the schemes (`star.py`, `lkh.py`, `tgdh.py`), shared types and crypto, the simulator, the verifier, the attack games and the random workload |
 | `experiments/` | the seven experiments, and `run_all.py` |
+| `figures/` | the extra report numbers and the figures |
 | `ui/` | the demo's server (Python standard library) and page (`ui/static/`). See [ui/README.md](ui/README.md) |
 | `visualizer/` | the animations, and the script that generates them from the code |
 | `tests/` | the tests |
